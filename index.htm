@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Short KOOS (English)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f5f5f5; margin:0; padding:16px; }
+    .container { max-width:900px; margin:auto; background:#fff; padding:20px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+    h1 { text-align:center; margin-bottom:12px; }
+    h2 { margin-top:24px; margin-bottom:8px; }
+    .question { margin-bottom:16px; padding:10px; border:1px solid #ddd; border-radius:8px; background:#fafafa; }
+    .question-title { font-weight:600; margin-bottom:8px; }
+    .options { display:flex; flex-wrap:wrap; gap:6px; }
+    .option { display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:6px; background:#fff; border:1px solid #ccc; cursor:pointer; font-size:0.9rem; }
+    .option input { cursor:pointer; }
+    button { margin-top:20px; padding:12px 20px; border:none; border-radius:6px; background:#1976d2; color:white; font-size:1rem; cursor:pointer; }
+    button:hover { background:#125a9c; }
+    .modal { display:none; position:fixed; z-index:1000; inset:0; background:rgba(0,0,0,0.4); }
+    .modal-content { background:#fff; margin:15% auto; padding:20px; border-radius:10px; width:90%; max-width:420px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.3); }
+    .close-btn { margin-top:15px; padding:10px 16px; background:#555; color:white; border:none; border-radius:6px; cursor:pointer; }
+    .close-btn:hover { background:#333; }
+    .warning { color:#c62828; margin-top:10px; font-size:0.9rem; }
+    @media(max-width:600px){ .options{flex-direction:column;} .option{width:100%;} }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Short KOOS (English)</h1>
+  <p>Please answer all questions based on your knee condition during the past week.</p>
+
+  <h2>Section 1: Pain (KOOS-KP)</h2>
+  <div id="questions"></div>
+
+  <button onclick="calculateKOOS()">Calculate Scores</button>
+  <div id="warning" class="warning"></div>
+</div>
+
+<div id="scoreModal" class="modal">
+  <div class="modal-content">
+    <h2>Your KOOS Scores</h2>
+    <p id="kpScore"></p>
+    <p id="kpsScore"></p>
+    <p id="kqScore"></p>
+    <p style="font-size:0.9rem;color:#555;">0 = extreme problems, 100 = no problems</p>
+    <button class="close-btn" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  "1. How often do you experience knee pain?",
+  "2. Twisting/pivoting on your knee",
+  "3. Straightening knee fully",
+  "4. Bending knee fully",
+  "5. Walking on flat surface",
+  "6. Going up or down stairs",
+  "7. At night while in bed",
+  "8. Sitting or lying",
+  "9. Standing upright",
+  "10. Getting out of bed",
+  "11. Putting on socks/shoes",
+  "12. Rising from sitting",
+  "13. Bending to floor/pick up object",
+  "14. Twisting/pivoting on injured knee",
+  "15. Kneeling",
+  "16. Squatting",
+  "17. How often are you aware of your knee problem?",
+  "18. Have you modified your lifestyle to avoid knee strain?",
+  "19. How much lack of confidence do you have in your knee?",
+  "20. In general, how much difficulty do you have with your knee?"
+];
+
+const options = [
+  ["Never","Monthly","Weekly","Daily","Always"],
+  ["None","Mild","Moderate","Severe","Extreme"]
+];
+
+const questionsDiv = document.getElementById("questions");
+
+questions.forEach((text, index) => {
+  const qNum = index + 1;
+  const qDiv = document.createElement("div");
+  qDiv.className = "question";
+
+  const title = document.createElement("div");
+  title.className = "question-title";
+  title.textContent = text;
+  qDiv.appendChild(title);
+
+  const optionsDiv = document.createElement("div");
+  optionsDiv.className = "options";
+
+  const optSet = (qNum === 1 || qNum === 17) ? options[0] : options[1];
+
+  optSet.forEach((label, i) => {
+    const opt = document.createElement("label");
+    opt.className = "option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = `q${qNum}`;
+    input.value = i;
+
+    opt.appendChild(input);
+    opt.appendChild(document.createTextNode(label));
+    optionsDiv.appendChild(opt);
+  });
+
+  qDiv.appendChild(optionsDiv);
+  questionsDiv.appendChild(qDiv);
+});
+
+function calculateKOOS() {
+  const warning = document.getElementById("warning");
+  warning.textContent = "";
+
+  let totalKP = 0, totalKPS = 0, totalKQ = 0;
+  let countKP = 0, countKPS = 0, countKQ = 0;
+
+  for (let i = 1; i <= 20; i++) {
+    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+    if (!selected) {
+      warning.textContent = "Please complete all questions before calculating.";
+      return;
+    }
+    const val = parseInt(selected.value);
+
+    if (i <= 9) { totalKP += val; countKP++; }
+    else if (i <= 16) { totalKPS += val; countKPS++; }
+    else { totalKQ += val; countKQ++; }
+  }
+
+  const scoreKP = Math.round(100 - (totalKP / (4 * countKP) * 100));
+  const scoreKPS = Math.round(100 - (totalKPS / (4 * countKPS) * 100));
+  const scoreKQ = Math.round(100 - (totalKQ / (4 * countKQ) * 100));
+
+  document.getElementById("kpScore").innerHTML = `KOOS-KP (Pain): <strong>${scoreKP}</strong>`;
+  document.getElementById("kpsScore").innerHTML = `KOOS-KPS (Function): <strong>${scoreKPS}</strong>`;
+  document.getElementById("kqScore").innerHTML = `KOOS-KQ (Quality of Life): <strong>${scoreKQ}</strong>`;
+
+  document.getElementById("scoreModal").style.display = "block";
+}
+
+function closeModal() {
+  document.getElementById("scoreModal").style.display = "none";
+}
+</script>
+
+</body>
+</html>
